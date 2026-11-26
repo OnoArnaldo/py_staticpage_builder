@@ -57,7 +57,10 @@ class Parser:
                 template: JinjaTemplate = self.env.get_template(meta["extends"])
                 result = template.render(content=result, **{**context, **meta})
 
-        return minify(result)
+        return minify(result,
+                      keep_closing_tags=True,
+                      keep_html_and_head_opening_tags=True,
+                      keep_input_type_text_attr=True)
 
     def register_filter(self, name: str, filter: _.Callable) -> None:
         self.env.filters[name] = filter

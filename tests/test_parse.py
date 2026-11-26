@@ -64,5 +64,5 @@ def test_parse_with_markdown_tag(parser):
 
 def test_parse_full_markdown(parser):
     assert parser.render("full_markdown.md", title="The title") == (
-        "START <ul><li>The title<li>The Name</ul> END"
+        "START <ul><li>The title</li><li>The Name</li></ul> END"
     )
