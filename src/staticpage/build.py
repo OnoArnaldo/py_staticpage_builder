@@ -56,14 +56,23 @@ class Build:
         skip_sites: bool = False,
         skip_static: bool = False,
         skip_sass: bool = False,
+        print_progress: bool = False,
     ) -> None:
         if clean:
+            if print_progress:
+                print("Cleaning output directory", flush=True)
             self.clean_output_dir()
         if not skip_sites:
+            if print_progress:
+                print("Building pages", flush=True)
             self.build_sites()
         if not skip_static:
+            if print_progress:
+                print("Copying static files", flush=True)
             self.build_static()
         if not skip_sass:
+            if print_progress:
+                print("Compiling Sass", flush=True)
             self.build_sass()
 
     def clean_output_dir(self) -> None:

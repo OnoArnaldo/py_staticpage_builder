@@ -65,6 +65,9 @@ if __name__ == '__main__':
     ).build()
 ```
 
+Use `build(print_progress=True)` to print each enabled step to standard output as it starts.
+The default is silent. Skipped steps produce no progress messages.
+
 > * skip_parsing: This option will just move the files from `sites_dir` to `output_dir` without parsing.
 > * parse_keep_extension: This option will parse the file but will not generate the `index.html` file.
 
