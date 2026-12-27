@@ -47,13 +47,19 @@ def build() -> Generator[Build, None, None]:
     clean_dir()
 
 
-def test_build(build):
+def test_build(build, capsys):
     (
         build.register_filters(in_hash=lambda x: f"##{x}##")
         .register_globals(home="https://the-home")
         .register_extensions(HelloExtension)
-        .build(clean=True)
+        .build(clean=True, print_progress=True)
     )
+    assert capsys.readouterr().out.splitlines() == [
+        "Cleaning output directory",
+        "Building pages",
+        "Copying static files",
+        "Compiling Sass",
+    ]
 
     assert not (OUT / "has_to_be_deleted.txt").exists()
     assert (OUT / "index.html").read_text() == (
@@ -84,3 +90,20 @@ def test_build(build):
     assert (
         OUT / "static" / "js" / "site.min.js"
     ).read_text() == "console.info('OK'); console.warn('NOK');"
+
+
+def test_progress_is_opt_in(build, capsys):
+    build.build(skip_sites=True, skip_sass=True)
+    assert capsys.readouterr().out == ""
+
+    build.build(clean=True, skip_sites=True, skip_sass=True, print_progress=True)
+    assert capsys.readouterr().out.splitlines() == [
+        "Cleaning output directory",
+        "Copying static files",
+    ]
+    assert (OUT / "static" / "js" / "site.min.js").is_file()
+
+
+def test_progress_skips_disabled_steps(build, capsys):
+    build.build(skip_sites=True, skip_sass=True, skip_static=True, print_progress=True)
+    assert capsys.readouterr().out == ""
