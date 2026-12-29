@@ -29,6 +29,41 @@ def clean_dir():
     shutil.rmtree(OUT, ignore_errors=True)
 
 
+def test_parse_selected_static_files(tmp_path):
+    assets = tmp_path / "assets"
+    (assets / "js").mkdir(parents=True)
+    script = assets / "js" / "config.js"
+    script.write_text("""const name = {{ data('about').name | tojson }};""")
+    (assets / "other.txt").write_text("{{ untouched }}")
+    (assets / "image.png").write_bytes(b"\xff\x00")
+    output = tmp_path / "out"
+
+    Build(
+        sites_dir=PAGES,
+        data_dir=DATA,
+        templates_dir=TEMPLATES,
+        static_dir=assets,
+        sass_dir=SASS,
+        output_dir=output,
+        sass_bin=SASS_BIN,
+        parse_static=["js/*.js"],
+    ).build_static()
+
+    static = output / "static"
+    assert (static / "js/config.js").read_text() == 'const name = "My Name";'
+    assert "My Name" in (static / "js/config.min.js").read_text()
+    assert (static / "other.txt").read_text() == "{{ untouched }}"
+    assert (static / "image.png").read_bytes() == b"\xff\x00"
+    assert "{{" in script.read_text()
+
+
+def test_static_files_are_copied_by_default(build, tmp_path):
+    build.static_dir = tmp_path
+    (tmp_path / "raw.txt").write_text("{{ untouched }}")
+    build.build_static()
+    assert (OUT / "static/raw.txt").read_text() == "{{ untouched }}"
+
+
 @pytest.fixture
 def build() -> Generator[Build, None, None]:
     add_dirty_to_output()

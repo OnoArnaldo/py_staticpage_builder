@@ -28,6 +28,7 @@ class Build:
         sass_bin: DirPath,
         skip_parsing: _.Sequence[str] = None,
         parse_keep_extension: _.Sequence[str] = None,
+        parse_static: _.Sequence[str] = (),
     ) -> None:
         self.sites_dir = sites_dir
         self.data_dir = data_dir
@@ -38,6 +39,7 @@ class Build:
         self.sass_bin = sass_bin
         self.skip_parsing = skip_parsing or []
         self.parse_keep_extension = parse_keep_extension or []
+        self.parse_static = parse_static
 
         self.filters: dict[str, _.Any] = {}
         self.globals: dict[str, _.Any] = {}
@@ -69,11 +71,9 @@ class Build:
     def clean_output_dir(self) -> None:
         shutil.rmtree(self.output_dir, ignore_errors=True)
 
-    def build_sites(self) -> None:
-        data = Data(self.data_dir)
-
-        parser = Parser([self.sites_dir, self.templates_dir])
-        parser.register_globals("data", data)
+    def _make_parser(self, source_dir: DirPath) -> Parser:
+        parser = Parser([source_dir, self.templates_dir])
+        parser.register_globals("data", Data(self.data_dir))
         parser.register_globals("today", utils.datetime_now)
         parser.register_globals("static", utils.static_url("/static"))
 
@@ -86,6 +86,10 @@ class Build:
         for v in self.extensions:
             parser.register_extension(v)
 
+        return parser
+
+    def build_sites(self) -> None:
+        parser = self._make_parser(self.sites_dir)
         sites_dir = Path(self.sites_dir)
         for fpath in sites_dir.rglob("*.*"):
             site_name = fpath.relative_to(sites_dir)
@@ -139,7 +143,24 @@ class Build:
         static_dir = Path(self.static_dir)
         output_dir = Path(self.output_dir) / "static"
 
-        shutil.copytree(static_dir, output_dir, dirs_exist_ok=True)
+        if self.parse_static:
+            parser = self._make_parser(static_dir)
+
+            def copy_asset(src, dst):
+                name = Path(src).relative_to(static_dir)
+                if not any(name.match(pattern) for pattern in self.parse_static):
+                    return shutil.copy2(src, dst)
+
+                # Static assets need Jinja substitution without page HTML minification.
+                template = parser.env.get_template(name.as_posix())
+                Path(dst).write_text(template.render(), encoding="utf-8")
+                return dst
+
+            shutil.copytree(
+                static_dir, output_dir, dirs_exist_ok=True, copy_function=copy_asset
+            )
+        else:
+            shutil.copytree(static_dir, output_dir, dirs_exist_ok=True)
 
         self.minify_js()
 
