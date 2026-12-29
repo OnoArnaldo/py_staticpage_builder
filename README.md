@@ -60,6 +60,7 @@ if __name__ == '__main__':
         sass_bin=ROOT / 'libs' / 'sass',
         skip_parsing=['sitemap.xml'],  # use Path.match pattern (https://docs.python.org/3/library/pathlib.html#pathlib.PurePath.match)
         parse_keep_extension=['404.html'],  # use Path.match pattern
+        parse_static=['js/config.js'],  # render selected text assets with Jinja
     ).register_globals(
         current_year=current_year
     ).build()
@@ -67,6 +68,18 @@ if __name__ == '__main__':
 
 > * skip_parsing: This option will just move the files from `sites_dir` to `output_dir` without parsing.
 > * parse_keep_extension: This option will parse the file but will not generate the `index.html` file.
+
+## Static file templates
+
+Static files are copied by default. To render selected UTF-8 text files before
+JavaScript minification, pass a list of `Path.match` patterns to `parse_static`.
+Patterns match paths relative to `static_dir`. Only select trusted templates.
+For example, `js/config.js` can read the name from `data/about.toml` with the
+same filters and globals as pages.
+
+```js
+const name = {{ data('about').name | tojson }};
+```
 
 ## Pages
 
